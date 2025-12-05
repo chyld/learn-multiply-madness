@@ -1,8 +1,62 @@
 import './style.css'
 import { parseRange, createGameState, checkAnswer, advanceToNext } from './game'
-import type { GameState } from './game'
+import type { GameState, Problem } from './game'
+
+const SCORE_STORAGE_KEY = 'mtables_cumulative_score';
 
 let gameState: GameState | null = null;
+
+/**
+ * Count total digits in a problem (both numbers)
+ * e.g., 35 x 120 = 2 + 3 = 5 digits
+ */
+function countDigits(problem: Problem): number {
+  const digits1 = String(Math.abs(problem.num1)).length;
+  const digits2 = String(Math.abs(problem.num2)).length;
+  return digits1 + digits2;
+}
+
+/**
+ * Get cumulative score from localStorage
+ */
+function getCumulativeScore(): number {
+  const stored = localStorage.getItem(SCORE_STORAGE_KEY);
+  return stored ? parseInt(stored, 10) : 0;
+}
+
+/**
+ * Save cumulative score to localStorage
+ */
+function saveCumulativeScore(score: number): void {
+  localStorage.setItem(SCORE_STORAGE_KEY, String(score));
+}
+
+/**
+ * Add points to cumulative score
+ */
+function addToCumulativeScore(points: number): number {
+  const newScore = getCumulativeScore() + points;
+  saveCumulativeScore(newScore);
+  return newScore;
+}
+
+/**
+ * Reset cumulative score to zero
+ */
+function resetCumulativeScore(): void {
+  saveCumulativeScore(0);
+  updateScoreDisplay();
+}
+
+/**
+ * Update the score display in the UI
+ */
+function updateScoreDisplay(): void {
+  const scoreValue = document.getElementById('cumulative-score-value');
+  if (scoreValue) {
+    scoreValue.textContent = String(getCumulativeScore());
+  }
+}
 
 function renderApp() {
   const app = document.querySelector<HTMLDivElement>('#app')!;
@@ -10,6 +64,12 @@ function renderApp() {
   app.innerHTML = `
     <div class="container">
       <h1>🎯 Multiplication Practice</h1>
+      
+      <div class="score-tracker">
+        <span class="score-label">Score:</span>
+        <span id="cumulative-score-value" class="score-value">${getCumulativeScore()}</span>
+        <button id="reset-score-btn" class="reset-score-button">Reset</button>
+      </div>
       
       <div id="setup-section" class="section">
         <p class="instructions">Enter the number ranges you want to practice:</p>
@@ -57,10 +117,12 @@ function setupEventListeners() {
   const startBtn = document.getElementById('start-btn')!;
   const playAgainBtn = document.getElementById('play-again-btn')!;
   const answerInput = document.getElementById('answer-input') as HTMLInputElement;
+  const resetScoreBtn = document.getElementById('reset-score-btn')!;
 
   startBtn.addEventListener('click', startGame);
   playAgainBtn.addEventListener('click', resetGame);
   answerInput.addEventListener('input', handleAnswerInput);
+  resetScoreBtn.addEventListener('click', resetCumulativeScore);
 }
 
 function startGame() {
@@ -121,9 +183,14 @@ function handleAnswerInput(event: Event) {
   if (isNaN(userAnswer)) return;
 
   if (checkAnswer(gameState, userAnswer)) {
-    // Correct answer!
+    // Correct answer - calculate points based on digit count
+    const currentProblem = gameState.problems[gameState.currentIndex];
+    const points = countDigits(currentProblem);
+    addToCumulativeScore(points);
+    updateScoreDisplay();
+
     const feedback = document.getElementById('feedback')!;
-    feedback.textContent = '✅ Correct!';
+    feedback.textContent = `✅ Correct! +${points} points`;
     feedback.className = 'feedback correct';
 
     const problemCard = document.querySelector('.problem-card')!;
