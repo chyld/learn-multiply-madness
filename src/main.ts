@@ -196,29 +196,15 @@ function handleAnswerInput(event: Event) {
     addToCumulativeScore(points);
     updateScoreDisplay();
 
-    const feedback = document.getElementById('feedback')!;
-    feedback.textContent = `✅ Correct! +${points} points`;
-    feedback.className = 'feedback correct';
+    // Immediately advance to next problem
+    gameState = advanceToNext(gameState!, true);
 
-    const problemCard = document.querySelector('.problem-card')!;
-    problemCard.classList.add('correct-flash');
-
-    input.disabled = true;
-
-    // Advance after a short delay
-    setTimeout(() => {
-      gameState = advanceToNext(gameState!, true);
-      problemCard.classList.remove('correct-flash');
-
-      if (gameState.isComplete) {
-        showResults();
-      } else {
-        input.disabled = false;
-        input.value = '';
-        input.focus();
-        updateQuizDisplay();
-      }
-    }, 500);
+    if (gameState.isComplete) {
+      showResults();
+    } else {
+      input.value = '';
+      updateQuizDisplay();
+    }
   }
 }
 
