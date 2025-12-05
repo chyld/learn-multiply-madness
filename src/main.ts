@@ -84,6 +84,10 @@ function renderApp() {
             <input type="text" id="range2" placeholder="2-10" value="2-10">
           </div>
         </div>
+        <div class="problem-count-group">
+          <label for="problem-count">Number of Problems</label>
+          <input type="number" id="problem-count" min="1" max="100" value="5">
+        </div>
         <button id="start-btn" class="start-button">Start Practice! 🚀</button>
       </div>
       
@@ -103,6 +107,7 @@ function renderApp() {
         <div class="results-card">
           <h2>🎉 Great Job!</h2>
           <p class="score">You got <span id="final-score">0</span> out of <span id="final-total">5</span> correct!</p>
+          <p class="completion-bonus">🎁 Completion Bonus: +<span id="completion-bonus">0</span> points!</p>
           <div id="score-emoji" class="score-emoji"></div>
           <button id="play-again-btn" class="start-button">Play Again 🔄</button>
         </div>
@@ -128,12 +133,14 @@ function setupEventListeners() {
 function startGame() {
   const range1Input = document.getElementById('range1') as HTMLInputElement;
   const range2Input = document.getElementById('range2') as HTMLInputElement;
+  const problemCountInput = document.getElementById('problem-count') as HTMLInputElement;
 
   try {
     const range1 = parseRange(range1Input.value);
     const range2 = parseRange(range2Input.value);
+    const problemCount = Math.max(1, Math.min(100, parseInt(problemCountInput.value, 10) || 5));
 
-    gameState = createGameState(range1, range2, 5);
+    gameState = createGameState(range1, range2, problemCount);
 
     showSection('quiz-section');
     updateQuizDisplay();
@@ -218,10 +225,16 @@ function handleAnswerInput(event: Event) {
 function showResults() {
   if (!gameState) return;
 
+  // Apply completion bonus (bonus = number of problems completed)
+  const completionBonus = gameState.problems.length;
+  addToCumulativeScore(completionBonus);
+  updateScoreDisplay();
+
   showSection('results-section');
 
   document.getElementById('final-score')!.textContent = String(gameState.score);
   document.getElementById('final-total')!.textContent = String(gameState.problems.length);
+  document.getElementById('completion-bonus')!.textContent = String(completionBonus);
 
   const emoji = document.getElementById('score-emoji')!;
   const percentage = gameState.score / gameState.problems.length;
