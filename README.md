@@ -1,6 +1,6 @@
 # Multiplication Practice
 
-A simple app to help kids practice multiplication tables. Built with Vite + TypeScript.
+A beautifully designed app to help kids practice multiplication tables. Built with Vite + TypeScript, featuring a modern dark theme with glassmorphism styling.
 
 ## Features
 
@@ -13,6 +13,7 @@ A simple app to help kids practice multiplication tables. Built with Vite + Type
   - Points earned = total digits in the problem (e.g., "35 x 120" = 5 points)
   - Completion bonus - Finish all problems to earn bonus points equal to the problem count
   - Reset button to clear your score
+- **Modern UI** - Dark gradient background, glassmorphism cards, gradient buttons, and smooth animations
 
 ## Getting Started
 
@@ -62,6 +63,17 @@ At the end of each session, you'll see a statistics table showing:
 
 - [Vite](https://vite.dev) - Fast build tool
 - TypeScript - Type-safe JavaScript
+- [Inter Font](https://fonts.google.com/specimen/Inter) - Modern, readable typography
+
+## Design System
+
+| Element | Style |
+|---------|-------|
+| Background | Dark gradient (`#0f172a` → `#1e293b`) |
+| Cards | Glassmorphism with blur effect |
+| Buttons | Indigo-violet gradient with hover animations |
+| Accents | Amber for score, emerald for success |
+| Typography | Inter font family |
 
 ## Project Structure
 
@@ -77,5 +89,5 @@ src/
 │   ├── render.ts    # HTML template rendering
 │   ├── sections.ts  # Section visibility management
 │   └── display.ts   # DOM update functions
-└── style.css    # Minimal styles (hidden class only)
+└── style.css    # Modern design system with CSS custom properties
 ```
