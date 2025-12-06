@@ -5,6 +5,55 @@ import type { GameState, Problem } from './game'
 const SCORE_STORAGE_KEY = 'mtables_cumulative_score';
 
 let gameState: GameState | null = null;
+let timerIntervalId: number | null = null;
+let sessionStartTime: number | null = null;
+let sessionElapsedSeconds: number = 0;
+let sessionPointsEarned: number = 0;
+
+/**
+ * Format seconds into MM:SS format
+ */
+function formatTime(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+/**
+ * Start the session timer
+ */
+function startTimer(): void {
+  sessionStartTime = Date.now();
+  sessionElapsedSeconds = 0;
+  updateTimerDisplay();
+
+  timerIntervalId = window.setInterval(() => {
+    if (sessionStartTime) {
+      sessionElapsedSeconds = Math.floor((Date.now() - sessionStartTime) / 1000);
+      updateTimerDisplay();
+    }
+  }, 1000);
+}
+
+/**
+ * Stop the session timer
+ */
+function stopTimer(): void {
+  if (timerIntervalId !== null) {
+    clearInterval(timerIntervalId);
+    timerIntervalId = null;
+  }
+}
+
+/**
+ * Update the timer display in the UI
+ */
+function updateTimerDisplay(): void {
+  const timerElement = document.getElementById('session-timer');
+  if (timerElement) {
+    timerElement.textContent = formatTime(sessionElapsedSeconds);
+  }
+}
 
 /**
  * Count total digits in a problem (both numbers)
@@ -63,7 +112,7 @@ function renderApp() {
 
   app.innerHTML = `
     <div class="container">
-      <h1>🎯 Multiplication Practice</h1>
+      <h1>Multiplication Practice</h1>
       
       <div class="score-tracker">
         <span class="score-label">Score:</span>
@@ -88,11 +137,12 @@ function renderApp() {
           <label for="problem-count">Number of Problems</label>
           <input type="number" id="problem-count" min="1" max="100" value="5">
         </div>
-        <button id="start-btn" class="start-button">Start Practice! 🚀</button>
+        <button id="start-btn" class="start-button">Start Practice!</button>
       </div>
       
       <div id="quiz-section" class="section hidden">
         <div class="progress">Question <span id="current-q">1</span> of <span id="total-q">5</span></div>
+        <div class="timer">Time: <span id="session-timer">00:00</span></div>
         <div class="problem-card">
           <span id="num1" class="number">?</span>
           <span class="operator">×</span>
@@ -105,11 +155,46 @@ function renderApp() {
       
       <div id="results-section" class="section hidden">
         <div class="results-card">
-          <h2>🎉 Great Job!</h2>
-          <p class="score">You got <span id="final-score">0</span> out of <span id="final-total">5</span> correct!</p>
-          <p class="completion-bonus">🎁 Completion Bonus: +<span id="completion-bonus">0</span> points!</p>
-          <div id="score-emoji" class="score-emoji"></div>
-          <button id="play-again-btn" class="start-button">Play Again 🔄</button>
+          <h2>Session Complete!</h2>
+          <table id="stats-table">
+            <thead>
+              <tr>
+                <th>Statistic</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Questions Answered</td>
+                <td id="stat-questions">0</td>
+              </tr>
+              <tr>
+                <td>Correct Answers</td>
+                <td id="stat-correct">0</td>
+              </tr>
+              <tr>
+                <td>Accuracy</td>
+                <td id="stat-accuracy">0%</td>
+              </tr>
+              <tr>
+                <td>Time Elapsed</td>
+                <td id="stat-time">00:00</td>
+              </tr>
+              <tr>
+                <td>Points Earned</td>
+                <td id="stat-points">0</td>
+              </tr>
+              <tr>
+                <td>Completion Bonus</td>
+                <td id="stat-bonus">0</td>
+              </tr>
+              <tr>
+                <td>Total Session Points</td>
+                <td id="stat-total-points">0</td>
+              </tr>
+            </tbody>
+          </table>
+          <button id="play-again-btn" class="start-button">Play Again</button>
         </div>
       </div>
     </div>
@@ -144,6 +229,8 @@ function startGame() {
 
     showSection('quiz-section');
     updateQuizDisplay();
+    startTimer();
+    sessionPointsEarned = 0;
 
     const answerInput = document.getElementById('answer-input') as HTMLInputElement;
     answerInput.value = '';
@@ -193,6 +280,7 @@ function handleAnswerInput(event: Event) {
     // Correct answer - calculate points based on digit count
     const currentProblem = gameState.problems[gameState.currentIndex];
     const points = countDigits(currentProblem);
+    sessionPointsEarned += points;
     addToCumulativeScore(points);
     updateScoreDisplay();
 
@@ -211,6 +299,9 @@ function handleAnswerInput(event: Event) {
 function showResults() {
   if (!gameState) return;
 
+  // Stop the session timer
+  stopTimer();
+
   // Apply completion bonus (bonus = number of problems completed)
   const completionBonus = gameState.problems.length;
   addToCumulativeScore(completionBonus);
@@ -218,22 +309,19 @@ function showResults() {
 
   showSection('results-section');
 
-  document.getElementById('final-score')!.textContent = String(gameState.score);
-  document.getElementById('final-total')!.textContent = String(gameState.problems.length);
-  document.getElementById('completion-bonus')!.textContent = String(completionBonus);
+  // Populate statistics table
+  const totalQuestions = gameState.problems.length;
+  const correctAnswers = gameState.score;
+  const accuracy = Math.round((correctAnswers / totalQuestions) * 100);
+  const totalSessionPoints = sessionPointsEarned + completionBonus;
 
-  const emoji = document.getElementById('score-emoji')!;
-  const percentage = gameState.score / gameState.problems.length;
-
-  if (percentage === 1) {
-    emoji.textContent = '🌟🏆🌟';
-  } else if (percentage >= 0.8) {
-    emoji.textContent = '⭐⭐⭐';
-  } else if (percentage >= 0.6) {
-    emoji.textContent = '👍👍';
-  } else {
-    emoji.textContent = '💪 Keep practicing!';
-  }
+  document.getElementById('stat-questions')!.textContent = String(totalQuestions);
+  document.getElementById('stat-correct')!.textContent = String(correctAnswers);
+  document.getElementById('stat-accuracy')!.textContent = `${accuracy}%`;
+  document.getElementById('stat-time')!.textContent = formatTime(sessionElapsedSeconds);
+  document.getElementById('stat-points')!.textContent = String(sessionPointsEarned);
+  document.getElementById('stat-bonus')!.textContent = String(completionBonus);
+  document.getElementById('stat-total-points')!.textContent = String(totalSessionPoints);
 }
 
 // Initialize the app
