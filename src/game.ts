@@ -1,15 +1,8 @@
-export interface Problem {
-    num1: number;
-    num2: number;
-    answer: number;
-}
+/**
+ * Game logic module for multiplication practice
+ */
 
-export interface GameState {
-    problems: Problem[];
-    currentIndex: number;
-    score: number;
-    isComplete: boolean;
-}
+import type { Problem, GameState } from './types';
 
 /**
  * Parse a range string like "2-10" into [min, max]
@@ -96,4 +89,14 @@ export function advanceToNext(state: GameState, wasCorrect: boolean): GameState 
         score: newScore,
         isComplete
     };
+}
+
+/**
+ * Count total digits in a problem (both numbers)
+ * e.g., 35 x 120 = 2 + 3 = 5 digits
+ */
+export function countDigits(problem: Problem): number {
+    const digits1 = String(Math.abs(problem.num1)).length;
+    const digits2 = String(Math.abs(problem.num2)).length;
+    return digits1 + digits2;
 }

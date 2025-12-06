@@ -67,7 +67,15 @@ At the end of each session, you'll see a statistics table showing:
 
 ```
 src/
-├── main.ts      # App UI and event handling
-├── game.ts      # Game logic and state management
+├── main.ts      # App entry point and orchestration
+├── types.ts     # Shared TypeScript interfaces
+├── game.ts      # Pure game logic (problems, scoring)
+├── timer.ts     # Session timer module
+├── storage.ts   # LocalStorage score persistence
+├── ui/
+│   ├── index.ts     # UI module barrel export
+│   ├── render.ts    # HTML template rendering
+│   ├── sections.ts  # Section visibility management
+│   └── display.ts   # DOM update functions
 └── style.css    # Minimal styles (hidden class only)
 ```
